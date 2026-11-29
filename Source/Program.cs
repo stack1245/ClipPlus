@@ -24,7 +24,8 @@ namespace ClipboardExtensionClean
                 (owner,pause)=>{var current=worker;if(current!=null)current.Reset(owner,pause);},
                 ()=>dispatcher.BeginInvoke((Action)Refresh),
                 ()=>{var current=worker;return current==null?null:current.TakeToggleCommit();},
-                ()=>{var current=worker;if(current!=null)current.CancelDeleteGesture();});
+                ()=>{var current=worker;if(current!=null)current.CancelDeleteGesture();},
+                ()=>{var current=worker;return current!=null && current.HandleClear();});
             var menu=new ContextMenuStrip();
             menu.Items.Add("새로고침",null,delegate {Refresh();});
             menu.Items.Add(new ToolStripSeparator());

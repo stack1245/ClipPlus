@@ -231,6 +231,18 @@ namespace ClipboardExtensionClean
             Wire.LogAsync("key action withheld toggle="+toggle+" consumed="+owns+" age="+(ActionRules.Now-current.Stamp)+" busy="+IsBusy+" focused="+current.Focused);
             return owns;
         }
+        internal bool HandleClear()
+        {
+            deleteGesture.Cancel();
+            Interlocked.Exchange(ref armedToggle,null);
+            var state=Latest;
+            if(state.Epoch==Interlocked.Read(ref epoch) && state.Visible
+                && ActionRules.Fresh(state.Stamp,ActionRules.Now,450) && ContextMatches(state))
+                return QueueOperation(state,"clear");
+            var bound=Volatile.Read(ref inputScope);
+            return ClipboardInputScope.Owns(state,bound,Interlocked.Read(ref epoch),ActionRules.Now,IsBusy,
+                Native.GetForegroundWindow().ToInt64(),bound.Root!=0 && Native.IsWindowVisible(new IntPtr(bound.Root)));
+        }
         internal void CancelDeleteGesture()
         {
             deleteGesture.Cancel();

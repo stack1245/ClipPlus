@@ -13,6 +13,7 @@ namespace ClipboardExtensionClean
         private readonly Action refresh;
         private readonly Func<Action> releaseToggle;
         private readonly Action cancelDelete;
+        private readonly Func<bool> clear;
         private readonly RefreshGesture refreshGesture=new RefreshGesture();
         private readonly Thread thread;
         private readonly Native.KeyboardCallback callback;
@@ -21,9 +22,9 @@ namespace ClipboardExtensionClean
         private readonly ReleaseTrigger insert=new ReleaseTrigger(),delete=new ReleaseTrigger();
         private Exception startError;
         internal bool Healthy {get{return thread.IsAlive && startError==null;}}
-        internal KeyboardPump(Func<bool,bool> handler,Action<long,int> invalidate,Action refreshHandler,Func<Action> commitToggle,Action cancelDeleteHandler)
+        internal KeyboardPump(Func<bool,bool> handler,Action<long,int> invalidate,Action refreshHandler,Func<Action> commitToggle,Action cancelDeleteHandler,Func<bool> clearHandler)
         {
-            action=handler;reset=invalidate;refresh=refreshHandler;releaseToggle=commitToggle;cancelDelete=cancelDeleteHandler;callback=Key;
+            clear=clearHandler;action=handler;reset=invalidate;refresh=refreshHandler;releaseToggle=commitToggle;cancelDelete=cancelDeleteHandler;callback=Key;
             using(var ready=new ManualResetEvent(false)) {
                 bool announced=false;
                 thread=new Thread(delegate() {
@@ -72,13 +73,20 @@ namespace ClipboardExtensionClean
                 })){Wire.LogAsync("key up consumed vk="+key.Key+" flags="+key.Flags);return (IntPtr)1;}
                 if(!down)return Native.CallNextHookEx(hook,code,message,data);
                 if(trigger.Press(()=> {
-                    foreach(int modifier in new[]{16,17,18,91,92})
-                        if((Native.GetAsyncKeyState(modifier)&0x8000)!=0){Wire.LogAsync("key modified vk="+key.Key+" modifier="+modifier);return false;}
+                    bool control=(Native.GetAsyncKeyState(17)&0x8000)!=0;
+                    bool shift=(Native.GetAsyncKeyState(16)&0x8000)!=0;
+                    bool alt=(Native.GetAsyncKeyState(18)&0x8000)!=0;
+                    if(IsClearShortcut((int)key.Key,control,shift,alt,win))return clear();
+                    if(control || shift || alt || win)return false;
                     return action(toggle);
                 })){Wire.LogAsync("key down consumed vk="+key.Key+" flags="+key.Flags);return (IntPtr)1;}
                 Wire.LogAsync("key down passed vk="+key.Key+" flags="+key.Flags);
             } catch { }
             return Native.CallNextHookEx(hook,code,message,data);
+        }
+        internal static bool IsClearShortcut(int key,bool control,bool shift,bool alt,bool win)
+        {
+            return key==46 && control && !shift && !alt && !win;
         }
         internal void RefreshHook()
         {
