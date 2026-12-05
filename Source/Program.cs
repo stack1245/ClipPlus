@@ -30,7 +30,7 @@ namespace ClipboardExtensionClean
             menu.Items.Add("새로고침",null,delegate {Refresh();});
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("종료",null,delegate {ExitThread();});
-            tray=new NotifyIcon {Icon=SystemIcons.Application,Text="ClipPlus — Insert 고정 전환 / Delete 비고정 삭제",
+            tray=new NotifyIcon {Icon=new Icon(typeof(TrayApp).Assembly.GetManifestResourceStream("ClipPlus.ico"),SystemInformation.SmallIconSize),Text="ClipPlus — Insert 고정 전환 / Delete 비고정 삭제",
                 ContextMenuStrip=menu,Visible=true};
             clock.Tick+=delegate {
                 if(refreshing)return;

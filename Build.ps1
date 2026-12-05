@@ -28,6 +28,7 @@ foreach($reference in @('WPF\WindowsBase.dll','WPF\UIAutomationClient.dll','WPF\
     'System.Runtime.WindowsRuntime.dll','System.Runtime.dll','System.Runtime.InteropServices.WindowsRuntime.dll')){
     $arguments+=('/r:'+(Join-Path $framework $reference))
 }
+$arguments+=@(('/win32icon:'+(Join-Path $PSScriptRoot 'Assets\ClipPlus.ico')),('/resource:'+(Join-Path $PSScriptRoot 'Assets\ClipPlus.ico')+',ClipPlus.ico'))
 $arguments+=@(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Source') -Filter '*.cs' | Select-Object -ExpandProperty FullName)
 if($TestSource){
     if(!$EntryPoint){throw 'Tests require -EntryPoint.'}
