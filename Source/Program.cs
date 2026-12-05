@@ -14,7 +14,6 @@ namespace ClipboardExtensionClean
         private long noticeUntil;
         private string notice;
         private readonly NotifyIcon tray;
-        private readonly Icon notificationIcon=new Icon(typeof(TrayApp).Assembly.GetManifestResourceStream("ClipPlus.ico"),SystemInformation.IconSize);
         private readonly System.Windows.Forms.Timer clock=new System.Windows.Forms.Timer {Interval=250};
         private readonly Control dispatcher=new Control();
         internal TrayApp()
@@ -55,7 +54,7 @@ namespace ClipboardExtensionClean
                 RestartWorker();keyboard.RefreshHook();
                 notice="새로고침 완료";noticeUntil=ActionRules.Now+8000;
                 Wire.Log("ClipPlus refreshed: worker and keyboard hook; Windows host untouched");
-                BrandedNotification.Show(tray,notificationIcon,"ClipPlus","새로고침 완료");
+                BrandedNotification.Show();
             }
             finally{refreshing=false;}
         }
@@ -70,7 +69,7 @@ namespace ClipboardExtensionClean
         {
             clock.Stop();clock.Dispose();keyboard.Dispose();
             if(worker!=null)worker.Dispose();
-            tray.Visible=false;tray.Dispose();notificationIcon.Dispose();dispatcher.Dispose();base.ExitThreadCore();
+            tray.Visible=false;tray.Dispose();dispatcher.Dispose();base.ExitThreadCore();
         }
     }
 

@@ -38,3 +38,4 @@ if($TestSource){
 if($LASTEXITCODE -ne 0){throw "Build failed: $name"}
 Copy-Item -LiteralPath $UdkMetadata -Destination (Join-Path $OutDir 'windowsudk.winmd') -Force
 if(!$TestSource){Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ClipPlusKeepAlive.vbs') -Destination $OutDir -Force}
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Assets\ClipPlus.png') -Destination $OutDir -Force

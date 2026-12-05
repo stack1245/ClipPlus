@@ -1,27 +1,26 @@
 using System;
-using System.Drawing;
-using System.Reflection;
-using System.Runtime.InteropServices;
-using System.Windows.Forms;
+using System.IO;
+using Microsoft.Win32;
+using Windows.Data.Xml.Dom;
+using Windows.UI.Notifications;
+
 namespace ClipboardExtensionClean {
- internal static class BrandedNotification {
-  [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]struct Data {
-   internal uint Size;internal IntPtr Window;internal uint Id,Flags,Callback;internal IntPtr Icon;
-   [MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)]internal string Tip;
-   internal uint State,StateMask;
-   [MarshalAs(UnmanagedType.ByValTStr,SizeConst=256)]internal string Info;
-   internal uint Timeout;
-   [MarshalAs(UnmanagedType.ByValTStr,SizeConst=64)]internal string Title;
-   internal uint InfoFlags;internal Guid Guid;internal IntPtr BalloonIcon;
-  }
-  [DllImport("shell32.dll",CharSet=CharSet.Unicode)]static extern bool Shell_NotifyIcon(uint message,ref Data data);
-  static FieldInfo Field(string name){return typeof(NotifyIcon).GetField(name,BindingFlags.Instance|BindingFlags.NonPublic)??typeof(NotifyIcon).GetField("_"+name,BindingFlags.Instance|BindingFlags.NonPublic);}
-  internal static bool Show(NotifyIcon tray,Icon icon,string title,string text){
-   try {
-    var window=(NativeWindow)Field("window").GetValue(tray);
-    var data=new Data{Size=(uint)Marshal.SizeOf(typeof(Data)),Window=window.Handle,Id=Convert.ToUInt32(Field("id").GetValue(tray)),Flags=0x10,Info=text,Title=title,Timeout=3000,InfoFlags=0x24,BalloonIcon=icon.Handle};
-    bool shown=Shell_NotifyIcon(1,ref data);Wire.Log("branded notification submitted="+shown);return shown;
-   }catch(Exception error){Wire.Log("branded notification error: "+error.GetType().Name);return false;}
-  }
- }
+    internal static class BrandedNotification {
+        private const string Sender = "ClipPlus.Desktop";
+        internal static void Show() {
+            try {
+                string logo = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ClipPlus.png");
+                using (var key = Registry.CurrentUser.CreateSubKey(@"Software\Classes\AppUserModelId\" + Sender)) {
+                    key.SetValue("DisplayName", "ClipPlus");
+                    key.SetValue("IconUri", logo);
+                    key.SetValue("IconBackgroundColor", "0");
+                }
+                var xml = new XmlDocument();
+                xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>ClipPlus</text><text>새로고침 완료</text><image placement='appLogoOverride' src='' /></binding></visual></toast>");
+                ((XmlElement)xml.GetElementsByTagName("image")[0]).SetAttribute("src", new Uri(logo).AbsoluteUri);
+                ToastNotificationManager.CreateToastNotifier(Sender).Show(new ToastNotification(xml));
+                Wire.Log("ClipPlus sender notification submitted");
+            } catch(Exception error) { Wire.Log("ClipPlus notification error: " + error); }
+        }
+    }
 }
